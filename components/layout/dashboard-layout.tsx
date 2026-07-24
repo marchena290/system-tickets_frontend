@@ -6,49 +6,67 @@ import { useState, useEffect } from "react"
 import { useRouter, usePathname } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { LayoutDashboard, Ticket, Users, BarChart3, LogOut, Menu, X, Headset, Sun, Moon, ArrowLeft } from "lucide-react"
+import { AUTH_ROLES, normalizeRole, readStoredJson, readStoredRole, readStoredUserName } from "@/lib/security"
 
-export default function DashboardLayout({ children }: { children: React.ReactNode }) {
+type DashboardLayoutProps = {
+  children: React.ReactNode
+  requiredRoles?: string[]
+}
+
+export default function DashboardLayout({ children, requiredRoles }: DashboardLayoutProps) {
   const router = useRouter()
   const pathname = usePathname()
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [userRole, setUserRole] = useState("")
   const [userName, setUserName] = useState("")
   const [isDark, setIsDark] = useState(true)
+  const [authChecked, setAuthChecked] = useState(false)
 
   useEffect(() => {
-    const role = localStorage.getItem("userRole")
-    const name = localStorage.getItem("userName")
-    // Normalize role to lowercase so it matches the navigation roles
-    if (role) setUserRole(role.toLowerCase())
+    const role = readStoredRole()
+    const name = readStoredUserName()
+    const normalizedRole = normalizeRole(role)
+    const normalizedRequiredRoles = requiredRoles?.map((value) => normalizeRole(value)).filter(Boolean) ?? []
+
+    if (!normalizedRole) {
+      router.replace("/")
+      return
+    }
+
+    if (normalizedRequiredRoles.length > 0 && !normalizedRequiredRoles.includes(normalizedRole)) {
+      router.replace(AUTH_ROLES.includes(normalizedRole as any) ? "/dashboard" : "/")
+      return
+    }
+
+    setUserRole(normalizedRole)
 
     if (name) {
       setUserName(name)
     } else {
-      // Try to parse full user object if present
-      const userStr = localStorage.getItem("user")
-      if (userStr) {
-        try {
-          const user = JSON.parse(userStr)
-          setUserName(user.nombreCompleto || user.nombre || "")
-        } catch (e) {
-          setUserName("")
-        }
-      }
+      const user = readStoredJson<{ nombreCompleto?: string; nombre?: string }>("user")
+      setUserName(user?.nombreCompleto || user?.nombre || "")
     }
 
-    const theme = localStorage.getItem("theme") || "dark"
+    const theme = typeof window !== "undefined" ? window.localStorage.getItem("theme") || "dark" : "dark"
     setIsDark(theme === "dark")
     document.documentElement.classList.toggle("dark", theme === "dark")
-  }, [])
+    setAuthChecked(true)
+  }, [requiredRoles, router])
+
+  if (!authChecked) {
+    return null
+  }
 
   const toggleTheme = () => {
     const newTheme = isDark ? "light" : "dark"
     setIsDark(!isDark)
-    localStorage.setItem("theme", newTheme)
+    window.localStorage.setItem("theme", newTheme)
     document.documentElement.classList.toggle("dark", newTheme === "dark")
   }
 
   const handleLogout = () => {
+    window.localStorage.removeItem("access_token")
+    window.localStorage.removeItem("user")
     localStorage.removeItem("userRole")
     localStorage.removeItem("userName")
     router.push("/")

@@ -1,5 +1,6 @@
 import { API_URL, API_ENDPOINTS } from "./config"
 import type { LoginDto, RegisterDto, LoginResponse, User } from "@/types/api"
+import { normalizeRole } from "@/lib/security"
 
 export const AuthService = {
   async login(data: LoginDto): Promise<LoginResponse> {
@@ -45,7 +46,7 @@ export const AuthService = {
         result?.user?.rol?.nombre || result?.user?.rol?.name || null
 
       if (roleName) {
-        localStorage.setItem("userRole", String(roleName).toLowerCase())
+        localStorage.setItem("userRole", normalizeRole(roleName))
       } else {
         // fallback para evitar errores en el cliente
         localStorage.removeItem("userRole")

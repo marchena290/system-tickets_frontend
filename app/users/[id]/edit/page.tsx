@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { UsersService } from "@/lib/api/users"
 import { useToast } from "@/hooks/use-toast"
+import { sanitizeTextInput } from "@/lib/security"
 
 export default function EditUserPage() {
   const router = useRouter()
@@ -54,10 +55,10 @@ export default function EditUserPage() {
     setSaving(true)
     try {
       const payload = {
-        nombreCompleto: name,
-        email,
+        nombreCompleto: sanitizeTextInput(name),
+        email: sanitizeTextInput(email),
         // role may be nested depending on backend shape
-        rol: { nombre: role },
+        rol: { nombre: sanitizeTextInput(role) },
         isActive,
       }
       await UsersService.update(id, payload)
@@ -71,7 +72,7 @@ export default function EditUserPage() {
   }
 
   return (
-    <DashboardLayout>
+    <DashboardLayout requiredRoles={["supervisor"]}>
       <div className="space-y-6">
         <div>
           <h1 className="text-2xl font-bold">Editar Usuario</h1>

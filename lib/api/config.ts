@@ -21,8 +21,18 @@ export const API_ENDPOINTS = {
   REPORTS_SUMMARY: "/reports/tickets/summary",
 }
 
+function readAccessToken(): string | null {
+  if (typeof window === "undefined") return null
+
+  try {
+    return window.localStorage.getItem("access_token")
+  } catch {
+    return null
+  }
+}
+
 export function getAuthHeaders() {
-  const token = localStorage.getItem("access_token")
+  const token = readAccessToken()
   return {
     "Content-Type": "application/json",
     ...(token && { Authorization: `Bearer ${token}` }),

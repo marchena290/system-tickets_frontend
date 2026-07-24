@@ -210,7 +210,7 @@ export default function DashboardPage() {
   })()
 
   return (
-    <DashboardLayout>
+    <DashboardLayout requiredRoles={["usuario", "colaborador", "soportista", "supervisor"]}>
       <div className="space-y-6">
         <div>
           <h1 className="text-3xl font-bold text-balance">Bienvenido, {userName}</h1>

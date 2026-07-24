@@ -15,6 +15,7 @@ import { Upload, ArrowLeft } from "lucide-react"
 import { TicketsService } from "@/lib/api/tickets"
 import type { CreateTicketDto, TipoTicket, CategoriaTicket } from '@/types/api'
 import { useToast } from "@/hooks/use-toast"
+import { readStoredUser, sanitizeTextInput } from "@/lib/security"
 
 export default function NewTicketPage() {
   const router = useRouter()
@@ -35,9 +36,8 @@ export default function NewTicketPage() {
 
   useEffect(() => {
     try {
-      const userStr = localStorage.getItem("user")
-      if (userStr) {
-        const u = JSON.parse(userStr)
+      const u = readStoredUser<{ rol?: { name?: string; nombre?: string }; role?: string }>()
+      if (u) {
         const roleName = (u?.rol?.name || u?.rol?.nombre || u?.role || "").toString().toUpperCase()
         setUserRoleName(roleName || null)
       }
@@ -95,8 +95,8 @@ export default function NewTicketPage() {
 
     // Build base payload
     const finalPayload: any = {
-      title: formData.title.trim(),
-      description: formData.description,
+      title: sanitizeTextInput(formData.title),
+      description: sanitizeTextInput(formData.description, { preserveNewlines: true }),
       type: (formData.type as unknown as TipoTicket),
       category: (formData.categoria as unknown as CategoriaTicket),
       evidenceUrl: selectedFiles.length > 0 ? selectedFiles.map((f) => f.name) : undefined,
@@ -105,22 +105,11 @@ export default function NewTicketPage() {
     // Include requester nested object only when external requester toggle is active
     if (isExternalRequester) {
       finalPayload.requester = {
-        name: formData.name,
-        email: formData.email,
-        cedula: formData.cedula,
-        department: formData.department 
+        name: sanitizeTextInput(formData.name),
+        email: sanitizeTextInput(formData.email),
+        cedula: sanitizeTextInput(formData.cedula),
+        department: sanitizeTextInput(formData.department)
       }
-    }
-
-    // DEBUG: expose finalPayload and selected files for easy inspection in DevTools
-    try {
-      // eslint-disable-next-line no-console
-      console.log('DEBUG: ticket finalPayload (before send):', finalPayload)
-      // expose to window so you can inspect after submit in DevTools: window.__LAST_TICKET_PAYLOAD
-      // @ts-ignore
-      if (typeof window !== 'undefined') window.__LAST_TICKET_PAYLOAD = { finalPayload, selectedFiles }
-    } catch (err) {
-      // ignore debug failures
     }
 
     try {
@@ -149,7 +138,7 @@ export default function NewTicketPage() {
   }
 
   return (
-    <DashboardLayout>
+    <DashboardLayout requiredRoles={["usuario", "colaborador", "soportista", "supervisor"]}>
       <div className="mx-auto w-full max-w-2xl px-4 pt-4 pb-4 space-y-4 min-h-[calc(100vh-6rem)]">
         <div className="text-center">
           <h1 className="text-3xl font-bold">Crear Nuevo Ticket</h1>

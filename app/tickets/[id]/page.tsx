@@ -16,6 +16,7 @@ import { TrackingService } from "@/lib/api/tracking"
 import { API_URL, getAuthHeaders } from "@/lib/api/config"
 import { useToast } from "@/hooks/use-toast"
 import { useDashboardRefresher } from "@/context/DashboardContext"
+import { sanitizeTextInput } from "@/lib/security"
 
 export default function TicketDetailPage() {
   const router = useRouter()
@@ -54,7 +55,7 @@ export default function TicketDetailPage() {
         continue
       }
       if (f.size > MAX_FILE_SIZE) {
-        toast({ title: 'Archivo demasiado grande', description: `${f.name} excede 10MB`, variant: 'destructive' })
+        toast({ title: 'Archivo demasiado grande', description: `${f.name} excede 5MB`, variant: 'destructive' })
         continue
       }
       valid.push(f)
@@ -318,11 +319,12 @@ export default function TicketDetailPage() {
     if (!newComment || !ticket) return
     try {
       setIsLoading(true)
+      const cleanComment = sanitizeTextInput(newComment, { preserveNewlines: true })
       const estadoEnviar = mapLabelToBackendStatus(ticketStatus || ticket.status || ticket.estado || "") || (ticket.status || ticket.estado || "")
       const payload = {
         ticketId: Number(ticketId),
         // Backend expects English keys for tracking in this deployment: description and newStatus
-        description: newComment,
+        description: cleanComment,
         newStatus: estadoEnviar,
       }
       // Nota: Forzamos las claves `description` y `newStatus` para
@@ -427,7 +429,7 @@ export default function TicketDetailPage() {
 
   if (isLoading) {
     return (
-      <DashboardLayout>
+      <DashboardLayout requiredRoles={["usuario", "colaborador", "soportista", "supervisor"]}>
         <div className="text-center py-12">Cargando ticket...</div>
       </DashboardLayout>
     )
@@ -435,7 +437,7 @@ export default function TicketDetailPage() {
 
   if (!ticket) {
     return (
-      <DashboardLayout>
+      <DashboardLayout requiredRoles={["usuario", "colaborador", "soportista", "supervisor"]}>
         <div className="text-center py-12">
           <h2 className="text-2xl font-bold">Ticket no encontrado</h2>
           <Button onClick={() => router.push("/tickets")} className="mt-4">
@@ -483,7 +485,7 @@ export default function TicketDetailPage() {
 
   return (
     <>
-    <DashboardLayout>
+    <DashboardLayout requiredRoles={["usuario", "colaborador", "soportista", "supervisor"]}>
       <div className="space-y-6">
         <div>
           <Button variant="ghost" onClick={() => router.back()} className="mb-4">

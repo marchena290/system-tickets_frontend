@@ -107,7 +107,6 @@ export default function ReportsPage() {
 
       try {
         const tickets = await TicketsService.getAll()
-        console.log("Datos de Tickets devueltos por getAll():", tickets)
         // monthlyData
         const monthsMap: Record<string, any> = {}
         tickets.forEach((tk: any) => {
@@ -178,7 +177,7 @@ export default function ReportsPage() {
   
 
   return (
-    <DashboardLayout>
+    <DashboardLayout requiredRoles={["supervisor"]}>
       <div className="space-y-6">
         {permissionDenied && (
           <div>

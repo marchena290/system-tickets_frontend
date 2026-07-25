@@ -70,6 +70,21 @@ const CustomTooltip = ({ active, payload, label }: any) => {
   return null
 }
 
+const SupporterLegend = ({ payload }: any) => {
+  if (!payload?.length) return null
+
+  return (
+    <div className="mt-3 flex items-center justify-center gap-6 text-sm">
+      {payload.map((entry: any) => (
+        <div key={entry.value} className="flex items-center gap-2">
+          <span className="h-3 w-3 rounded-sm" style={{ backgroundColor: entry.color }} />
+          <span className="text-muted-foreground">{entry.value}</span>
+        </div>
+      ))}
+    </div>
+  )
+}
+
 export default function ReportsPage() {
   const router = useRouter()
   const [userRole, setUserRole] = useState("")
@@ -308,14 +323,14 @@ export default function ReportsPage() {
             </CardHeader>
             <CardContent>
               <ResponsiveContainer width="100%" height={300}>
-                <BarChart data={supporterPerformance} layout="vertical">
+                <BarChart data={supporterPerformance} layout="vertical" margin={{ top: 8, right: 16, left: 8, bottom: 8 }}>
                   <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
                   <XAxis type="number" className="text-muted-foreground" />
-                  <YAxis dataKey="name" type="category" className="text-muted-foreground" width={100} />
+                  <YAxis dataKey="name" type="category" className="text-muted-foreground" width={120} tickMargin={8} />
                   <Tooltip content={<CustomTooltip />} cursor={{ fill: "rgba(99, 102, 241, 0.05)" }} />
-                  <Legend />
-                  <Bar dataKey="resolved" fill="#22c55e" name="Resueltos" radius={[0, 4, 4, 0]} />
-                  <Bar dataKey="pending" fill="#eab308" name="Pendientes" radius={[0, 4, 4, 0]} />
+                  <Legend content={<SupporterLegend />} />
+                  <Bar dataKey="resolved" fill="#22c55e" name="Resueltos" radius={[0, 4, 4, 0]} barSize={28} />
+                  <Bar dataKey="pending" fill="#eab308" name="Pendientes" radius={[0, 4, 4, 0]} barSize={28} />
                 </BarChart>
               </ResponsiveContainer>
             </CardContent>

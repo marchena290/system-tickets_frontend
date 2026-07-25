@@ -16,6 +16,7 @@ import { Mail } from "lucide-react"
 import { Spinner } from "@/components/ui/spinner"
 import { computeSupporterMetrics } from "@/lib/utils/dashboardMetrics"
 import { formatSecondsToTime } from "@/lib/utils/formatTime"
+import { readStoredRole } from "@/lib/security"
 
 const COLORS = ["#6366f1", "#8b5cf6", "#ec4899"]
 
@@ -67,7 +68,7 @@ export default function DashboardPage() {
 
   // Stable fetchData function exposed to provider
   const fetchData = useCallback(async () => {
-    const role = localStorage.getItem("userRole")
+    const role = readStoredRole()
     const name = localStorage.getItem("userName")
     // load user object if available
     try {

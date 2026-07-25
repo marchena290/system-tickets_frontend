@@ -6,6 +6,67 @@ export function normalizeRole(role: unknown): string {
   return String(role ?? "").trim().toLowerCase()
 }
 
+function decodeJwtPayload(token: string): Record<string, unknown> | null {
+  const parts = token.split(".")
+  if (parts.length < 2) return null
+
+  try {
+    const normalized = parts[1].replace(/-/g, "+").replace(/_/g, "/")
+    const padded = normalized + "=".repeat((4 - (normalized.length % 4)) % 4)
+    const decoded = atob(padded)
+    return JSON.parse(decoded) as Record<string, unknown>
+  } catch {
+    return null
+  }
+}
+
+function extractRoleFromValue(value: unknown, allowDisplayName = false): string {
+  if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
+    return normalizeRole(value)
+  }
+
+  if (!value || typeof value !== "object") return ""
+
+  const record = value as Record<string, unknown>
+
+  const directCandidates = [record.role, record.rol, record.roleName, record.rolNombre, record.nombreRol]
+  for (const candidate of directCandidates) {
+    const extracted = extractRoleFromValue(candidate, true)
+    if (extracted) return extracted
+  }
+
+  if (allowDisplayName) {
+    const displayCandidates = [record.name, record.nombre]
+    for (const candidate of displayCandidates) {
+      if (typeof candidate === "string" || typeof candidate === "number" || typeof candidate === "boolean") {
+        const normalized = normalizeRole(candidate)
+        if (normalized) return normalized
+      }
+    }
+  }
+
+  return ""
+}
+
+export function extractRoleName(source: unknown): string {
+  if (typeof source === "string") {
+    const trimmed = source.trim()
+    if (!trimmed) return ""
+
+    if (trimmed.split(".").length === 3) {
+      const payload = decodeJwtPayload(trimmed)
+      if (payload) {
+        const payloadRole = extractRoleFromValue(payload)
+        if (payloadRole) return payloadRole
+      }
+    }
+
+    return normalizeRole(trimmed)
+  }
+
+  return extractRoleFromValue(source)
+}
+
 export function sanitizeTextInput(value: string, options?: { preserveNewlines?: boolean }): string {
   const preserveNewlines = options?.preserveNewlines ?? false
   const normalized = String(value ?? "")
@@ -43,7 +104,14 @@ export function readStoredJson<T>(key: string): T | null {
 }
 
 export function readStoredRole(): string {
-  return normalizeRole(readStorageItem("userRole"))
+  const storedUser = readStoredJson<Record<string, unknown>>("user")
+  const roleFromUser = extractRoleName(storedUser)
+  if (roleFromUser) return roleFromUser
+
+  const storedRole = normalizeRole(readStorageItem("userRole"))
+  if (storedRole) return storedRole
+
+  return extractRoleName(readStorageItem("access_token"))
 }
 
 export function readStoredUserName(): string {

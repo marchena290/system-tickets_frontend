@@ -1,6 +1,6 @@
 import { API_URL, API_ENDPOINTS } from "./config"
 import type { LoginDto, RegisterDto, LoginResponse, User } from "@/types/api"
-import { normalizeRole } from "@/lib/security"
+import { extractRoleName, normalizeRole } from "@/lib/security"
 
 export const AuthService = {
   async login(data: LoginDto): Promise<LoginResponse> {
@@ -42,8 +42,7 @@ export const AuthService = {
       localStorage.setItem("access_token", result.access_token)
       localStorage.setItem("user", JSON.stringify(result.user))
 
-      const roleName =
-        result?.user?.rol?.nombre || result?.user?.rol?.name || null
+      const roleName = extractRoleName(result?.user) || extractRoleName(result?.access_token)
 
       if (roleName) {
         localStorage.setItem("userRole", normalizeRole(roleName))

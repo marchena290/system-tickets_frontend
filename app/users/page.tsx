@@ -14,6 +14,7 @@ import { useToast } from "@/hooks/use-toast"
 import DeactivateUserButton from "@/components/users/DeactivateUserButton"
 import ReactivateUserButton from "@/components/users/ReactivateUserButton"
 import CreateUserModal from "@/components/users/CreateUserModal"
+import { readStoredRole } from "@/lib/security"
 
 export default function UsersPage() {
   const router = useRouter()
@@ -28,7 +29,7 @@ export default function UsersPage() {
   const { toast } = useToast()
 
   useEffect(() => {
-    const role = localStorage.getItem("userRole")
+    const role = readStoredRole()
     if (!role || role !== "supervisor") {
       router.push("/dashboard")
     } else {

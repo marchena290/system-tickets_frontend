@@ -13,6 +13,7 @@ import { Search, Filter, Plus } from "lucide-react"
 import { TicketsService } from "@/lib/api/tickets"
 import { useToast } from "@/hooks/use-toast"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription, DialogTrigger } from "@/components/ui/dialog"
+import { readStoredRole, extractRoleName, readStoredUser } from "@/lib/security"
 
 export default function TicketsPage() {
   const router = useRouter()
@@ -32,28 +33,23 @@ export default function TicketsPage() {
   const [userEmail, setUserEmail] = useState<string | null>(null)
 
   useEffect(() => {
-    const role = localStorage.getItem("userRole")
+    const role = readStoredRole()
     if (!role) {
       router.push("/")
     } else {
-      setUserRole(role.toLowerCase())
+      setUserRole(role)
     }
   }, [router])
 
   useEffect(() => {
-    const userStr = localStorage.getItem("user")
-    if (userStr) {
-      try {
-        const user = JSON.parse(userStr)
-        setUserName(user.nombreCompleto || user.email || "")
-        setUserEmail(user.email || null)
-        const roleName = (user?.rol?.name || user?.rol?.nombre || user?.role || "").toString().toUpperCase()
-        // allow create for SUPERVISOR, COLABORADOR, CLIENTE (and USUARIO for compatibility)
-        const allowed = ["SUPERVISOR", "COLABORADOR", "CLIENTE", "USUARIO"].includes(roleName)
-        setCreateAllowed(allowed)
-      } catch (e) {
-        // ignore
-      }
+    const user = readStoredUser<any>()
+    if (user) {
+      setUserName(user.nombreCompleto || user.email || "")
+      setUserEmail(user.email || null)
+      const roleName = extractRoleName(user).toUpperCase()
+      // allow create for SUPERVISOR, COLABORADOR, CLIENTE (and USUARIO for compatibility)
+      const allowed = ["SUPERVISOR", "COLABORADOR", "CLIENTE", "USUARIO"].includes(roleName)
+      setCreateAllowed(allowed)
     }
   }, [])
 

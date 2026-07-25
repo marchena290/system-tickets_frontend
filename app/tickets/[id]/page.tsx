@@ -16,7 +16,7 @@ import { TrackingService } from "@/lib/api/tracking"
 import { API_URL, getAuthHeaders } from "@/lib/api/config"
 import { useToast } from "@/hooks/use-toast"
 import { useDashboardRefresher } from "@/context/DashboardContext"
-import { sanitizeTextInput } from "@/lib/security"
+import { readStoredRole, sanitizeTextInput } from "@/lib/security"
 
 export default function TicketDetailPage() {
   const router = useRouter()
@@ -103,8 +103,7 @@ export default function TicketDetailPage() {
 
         // load soportistas for supervisors/admins
         try {
-          const rawRole = localStorage.getItem("userRole") || ''
-          const role = rawRole.toString().toLowerCase()
+          const role = readStoredRole()
           if (role === "supervisor" || role === "admin") {
             const users = await (await import('@/lib/api/users')).UsersService.getAll()
             const soporte = users.filter((u: any) => {
@@ -128,12 +127,11 @@ export default function TicketDetailPage() {
   }, [ticketId, toast])
 
   useEffect(() => {
-    const rawRole = localStorage.getItem("userRole")
-    if (!rawRole) {
+    const role = readStoredRole()
+    if (!role) {
       router.push("/")
     } else {
-      const normalized = rawRole.toString().toLowerCase()
-      setUserRole(normalized)
+      setUserRole(role)
       if (ticket) {
         setTicketStatus(mapBackendStatusToLabel(ticket.status || ticket.estado))
         setTicketPriority(formatPriority(ticket.priority || ticket.categoria || ticket.category))

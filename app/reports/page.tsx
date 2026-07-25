@@ -24,6 +24,7 @@ import { ReportsService } from "@/lib/api/reports"
 import { formatSecondsToTime } from "@/lib/utils/formatTime"
 import { TicketsService } from "@/lib/api/tickets"
 import ReportControls from "@/components/reports/ReportControls"
+import { readStoredRole } from "@/lib/security"
 
 const monthlyData = [
   { month: "Ene", tickets: 65, resolved: 58 },
@@ -96,8 +97,7 @@ export default function ReportsPage() {
   const [supporterPerformance, setSupporterPerformance] = useState<any[]>([])
 
   useEffect(() => {
-    const role = localStorage.getItem("userRole")
-    const normalized = role ? role.toLowerCase() : ""
+    const normalized = readStoredRole()
 
     // Solo supervisors pueden ver la página de reportes.
     if (!normalized || normalized !== "supervisor") {

@@ -21,7 +21,13 @@ export const TicketsService = {
         throw new Error(errorBody?.message || `Error al obtener tickets (status ${response.status})`)
       }
 
-      return response.json()
+      const body = await response.json()
+      if (Array.isArray(body)) return body
+      if (Array.isArray(body?.data)) return body.data
+      if (Array.isArray(body?.tickets)) return body.tickets
+      if (Array.isArray(body?.items)) return body.items
+
+      throw new Error("La respuesta de tickets no tiene un formato válido")
     } catch (err) {
       throw err
       throw err

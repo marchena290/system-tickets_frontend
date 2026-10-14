@@ -17,6 +17,7 @@ import { API_URL, getAuthHeaders } from "@/lib/api/config"
 import { useToast } from "@/hooks/use-toast"
 import { useDashboardRefresher } from "@/context/DashboardContext"
 import { readStoredRole, sanitizeTextInput } from "@/lib/security"
+import type { UpdateTicketDto } from "@/types/api"
 
 export default function TicketDetailPage() {
   const router = useRouter()
@@ -358,18 +359,13 @@ export default function TicketDetailPage() {
     if (!ticket) return
     try {
       setIsLoading(true)
-      const data: any = {}
+      const data: UpdateTicketDto = {}
       if (ticketStatus) {
-        data.estado = mapLabelToBackendStatus(ticketStatus)
-        // some backends expect english keys
-        data.status = data.estado
+        data.status = mapLabelToBackendStatus(ticketStatus) as UpdateTicketDto["status"]
       }
       if (ticketPriority) {
-        data.categoria = mapLabelToBackendPriority(ticketPriority)
-        // send both spanish and english keys to be safe
-        data.category = data.categoria
+        data.category = mapLabelToBackendPriority(ticketPriority) as UpdateTicketDto["category"]
       }
-
 
       const updated = await TicketsService.update(Number(ticketId), data)
       setTicket(updated)

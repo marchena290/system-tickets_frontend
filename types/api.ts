@@ -116,12 +116,12 @@ export interface CreateTicketDto {
 }
 
 export interface UpdateTicketDto {
-  asunto?: string
-  descripcion?: string
-  tipo?: TipoTicket
-  estado?: EstadoTicket
-  categoria?: CategoriaTicket
-  soportistaId?: number
+  title?: string
+  description?: string
+  type?: TipoTicket
+  status?: EstadoTicket
+  category?: CategoriaTicket
+  assignedToId?: number
 }
 
 export interface CreateTrackingDto {

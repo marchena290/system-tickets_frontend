@@ -26,3 +26,6 @@ Thumbs.db
 # editor settings
 .vscode/
 .idea/
+
+# local audit report
+/auditoria.md

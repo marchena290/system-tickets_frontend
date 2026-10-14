@@ -2,7 +2,7 @@
 
 import type React from "react"
 
-import { useState, useRef, useEffect } from "react"
+import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import DashboardLayout from "@/components/layout/dashboard-layout"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -11,7 +11,6 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Upload, ArrowLeft } from "lucide-react"
 import { TicketsService } from "@/lib/api/tickets"
 import type { CreateTicketDto, TipoTicket, CategoriaTicket } from '@/types/api'
 import { useToast } from "@/hooks/use-toast"
@@ -21,8 +20,6 @@ export default function NewTicketPage() {
   const router = useRouter()
   const [formData, setFormData] = useState({
     title: "",
-    name: "",
-    cedula: "",
     department: "",
     email: "",
     type: "",
@@ -36,7 +33,12 @@ export default function NewTicketPage() {
 
   useEffect(() => {
     try {
-      const u = readStoredUser<{ rol?: { name?: string; nombre?: string }; role?: string }>()
+      const u = readStoredUser<{
+        id?: number
+        userId?: number
+        rol?: { name?: string; nombre?: string }
+        role?: string
+      }>()
       if (u) {
         const roleName = (u?.rol?.name || u?.rol?.nombre || u?.role || "").toString().toUpperCase()
         setUserRoleName(roleName || null)
@@ -45,31 +47,6 @@ export default function NewTicketPage() {
       // ignore parsing errors
     }
   }, [])
-
-  const fileInputRef = useRef<HTMLInputElement | null>(null)
-  const [selectedFiles, setSelectedFiles] = useState<File[]>([])
-  const [isExternalRequester, setIsExternalRequester] = useState(false)
-
-  const MAX_FILE_SIZE = 10 * 1024 * 1024 // 10MB
-  const allowedTypes = ["image/png", "image/jpeg", "image/jpg"]
-
-  const handleFilesSelection = (files: FileList | null) => {
-    if (!files) return
-    const arr = Array.from(files)
-    const valid: File[] = []
-    for (const f of arr) {
-      if (!allowedTypes.includes(f.type)) {
-        toast({ title: 'Formato no soportado', description: `${f.name} no es PNG/JPG`, variant: 'destructive' })
-        continue
-      }
-      if (f.size > MAX_FILE_SIZE) {
-        toast({ title: 'Archivo demasiado grande', description: `${f.name} excede 10MB`, variant: 'destructive' })
-        continue
-      }
-      valid.push(f)
-    }
-    setSelectedFiles(valid)
-  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -85,50 +62,16 @@ export default function NewTicketPage() {
       return
     }
 
-    // If creating for external requester, ensure name and email provided
-    if (isExternalRequester) {
-      if (!formData.name || !formData.email) {
-        toast({ title: 'Datos de Solicitante Requeridos', description: 'El nombre y correo electrónico del cliente externo son obligatorios.', variant: 'destructive' })
-        return
-      }
-    }
-
-    // Build base payload
-    const finalPayload: any = {
+    const finalPayload: CreateTicketDto = {
       title: sanitizeTextInput(formData.title),
       description: sanitizeTextInput(formData.description, { preserveNewlines: true }),
-      type: (formData.type as unknown as TipoTicket),
-      category: (formData.categoria as unknown as CategoriaTicket),
-      evidenceUrl: selectedFiles.length > 0 ? selectedFiles.map((f) => f.name) : undefined,
-    }
-
-    // Include requester nested object only when external requester toggle is active
-    if (isExternalRequester) {
-      finalPayload.requester = {
-        name: sanitizeTextInput(formData.name),
-        email: sanitizeTextInput(formData.email),
-        cedula: sanitizeTextInput(formData.cedula),
-        department: sanitizeTextInput(formData.department)
-      }
+      type: formData.type as TipoTicket,
+      category: formData.categoria as CategoriaTicket,
     }
 
     try {
-      const created = await TicketsService.create(finalPayload)
-      // if there are files selected, upload them in a second request
-      if (created && selectedFiles.length > 0) {
-        try {
-          await TicketsService.uploadEvidence(Number(created.id), selectedFiles)
-          toast({ title: "Ticket creado", description: "Ticket creado exitosamente. Evidencia subida." })
-          // clear files
-          setSelectedFiles([])
-        } catch (err: any) {
-          console.error('Error subiendo evidencias:', err)
-          toast({ title: 'Ticket creado pero fallo en evidencias', description: err?.message || 'No se pudieron subir las evidencias', variant: 'destructive' })
-        }
-      } else {
-        toast({ title: "Ticket creado", description: "Ticket creado exitosamente" })
-      }
-
+      await TicketsService.create(finalPayload)
+      toast({ title: "Ticket creado", description: "Ticket creado exitosamente" })
       router.push("/tickets")
     } catch (err: any) {
       // eslint-disable-next-line no-console
@@ -152,73 +95,6 @@ export default function NewTicketPage() {
           </CardHeader>
           <CardContent>
             <form onSubmit={handleSubmit} className="space-y-6">
-              <div className="space-y-6">
-                <div className="flex items-center space-x-2 pt-2 pb-4">
-                  <input
-                    id="isExternal"
-                    type="checkbox"
-                    checked={isExternalRequester}
-                    onChange={() => setIsExternalRequester(!isExternalRequester)}
-                    className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
-                  />
-                  <Label htmlFor="isExternal" className="text-sm font-medium leading-none">
-                    El solicitante del ticket es un <strong>Cliente Externo / Tercero</strong>
-                  </Label>
-                </div>
-                {isExternalRequester && (
-                  <Card className="border-l-4 border-yellow-500 bg-yellow-50/50 dark:bg-zinc-800/50">
-                    <CardContent className="pt-4 space-y-4">
-                      <CardDescription className="mb-2 font-semibold text-yellow-700 dark:text-yellow-300">
-                        ⚠️ Al marcar esta opción, se creará una cuenta de usuario para este cliente externo si no existe.
-                      </CardDescription>
-                      <div className="grid gap-4 md:grid-cols-2">
-                        <div className="space-y-2">
-                          <Label htmlFor="name">Nombre Completo del Solicitante *</Label>
-                          <Input
-                            id="name"
-                            value={formData.name}
-                            onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                            required={isExternalRequester}
-                            placeholder="Nombre del cliente o tercero"
-                          />
-                        </div>
-                        <div className="space-y-2">
-                          <Label htmlFor="cedula">Cédula / ID</Label>
-                          <Input
-                            id="cedula"
-                            value={formData.cedula}
-                            onChange={(e) => setFormData({ ...formData, cedula: e.target.value })}
-                            required={isExternalRequester}
-                          />
-                        </div>
-                      </div>
-                      <div className="grid gap-4 md:grid-cols-2">
-                        <div className="space-y-2">
-                          <Label htmlFor="department">Departamento</Label>
-                          <Input
-                            id="department"
-                            value={formData.department}
-                            onChange={(e) => setFormData({ ...formData, department: e.target.value })}
-                            required={isExternalRequester}
-                          />
-                        </div>
-                        <div className="space-y-2">
-                          <Label htmlFor="email">Correo Electrónico del Solicitante *</Label>
-                          <Input
-                            id="email"
-                            type="email"
-                            value={formData.email}
-                            onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                            required={isExternalRequester}
-                            placeholder="Correo para notificación y credenciales"
-                          />
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                )}
-              </div>
-
               <div className="space-y-2">
                 <Label htmlFor="title">Asunto del Ticket / Título *</Label>
                 <Input
@@ -295,33 +171,6 @@ export default function NewTicketPage() {
                 />
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="evidence">Evidencia (Imagen)</Label>
-                  <div
-                    className="border-2 border-dashed rounded-lg p-3 text-center hover:border-primary/50 transition-colors cursor-pointer"
-                    onClick={() => fileInputRef.current?.click()}
-                    onDragOver={(e) => e.preventDefault()}
-                    onDrop={(e) => {
-                      e.preventDefault()
-                      handleFilesSelection(e.dataTransfer.files)
-                    }}
-                  >
-                    <Upload className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
-                    <p className="text-sm text-muted-foreground">Haz clic para subir una imagen o arrástrala aquí</p>
-                    <p className="text-xs text-muted-foreground mt-1">PNG, JPG hasta 10MB</p>
-                    <Input
-                      id="evidence"
-                      ref={fileInputRef}
-                      type="file"
-                      accept="image/*"
-                      className="hidden"
-                      onChange={(e) => handleFilesSelection(e.target.files)}
-                    />
-                    {selectedFiles.length > 0 && (
-                      <div className="mt-2 text-sm text-muted-foreground">{selectedFiles.map(f => f.name).join(', ')}</div>
-                    )}
-                  </div>
-              </div>
               <div className="flex gap-4">
                 {userRoleName !== "SOPORTISTA" && (
                   <Button type="submit" className="flex-1">
